@@ -40,7 +40,7 @@ export default function Steam({ count }: SteamProps) {
       fragmentShader: steamFragmentShader,
       uniforms: {
         uTime: { value: 0 },
-        uSize: { value: 260 },
+        uSize: { value: 640 },
         uDensity: { value: 1 },
       },
       transparent: true,
@@ -64,7 +64,7 @@ export default function Steam({ count }: SteamProps) {
     if (!points) return;
     const uniforms = points.material.uniforms;
     uniforms.uTime.value = state.clock.elapsedTime;
-    uniforms.uSize.value = 260 * state.viewport.dpr;
+    uniforms.uSize.value = 640 * state.viewport.dpr;
     // En el money shot el vapor se vuelve más denso.
     uniforms.uDensity.value = 1 + heroScene.intensity * 0.9;
   });

@@ -47,7 +47,8 @@ export const steamFragmentShader = /* glsl */ `
 
     float fadeIn = smoothstep(0.0, 0.12, vT);
     float fadeOut = 1.0 - smoothstep(0.35, 1.0, vT);
-    float alpha = smoothstep(0.5, 0.0, dist) * 0.6 * fadeIn * fadeOut * 0.16 * uDensity;
+    float soft = smoothstep(0.5, 0.0, dist);
+    float alpha = soft * soft * 0.6 * fadeIn * fadeOut * 0.13 * uDensity;
 
     gl_FragColor = vec4(1.0, 0.96, 0.9, alpha);
   }

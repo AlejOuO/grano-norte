@@ -4,9 +4,11 @@ import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 
 /**
- * Perfil 2D de la taza (radio, altura), de adentro hacia afuera:
+ * Perfil 2D de la taza (radio, altura), escrito de adentro hacia afuera:
  * fondo interior → pared interior → borde curvo → pared exterior con
  * cintura → pie ancho → centro de la base. El torno lo gira 360°.
+ * Se recorre al revés al crear la geometría: así las normales del exterior
+ * apuntan hacia afuera y las del interior hacia la cavidad.
  */
 const CUP_PROFILE: ReadonlyArray<readonly [number, number]> = [
   [0.0, -0.38],
@@ -49,10 +51,8 @@ const SAUCER_PROFILE: ReadonlyArray<readonly [number, number]> = [
 export const SAUCER_BOTTOM_Y = -0.566;
 
 function lathe(profile: ReadonlyArray<readonly [number, number]>, segments: number): THREE.LatheGeometry {
-  const points = profile.map(([x, y]) => new THREE.Vector2(x, y));
-  const geometry = new THREE.LatheGeometry(points, segments);
-  geometry.computeVertexNormals();
-  return geometry;
+  const points = [...profile].reverse().map(([x, y]) => new THREE.Vector2(x, y));
+  return new THREE.LatheGeometry(points, segments);
 }
 
 interface CoffeeCupProps {
@@ -65,7 +65,6 @@ export default function CoffeeCup({ segments = 72 }: CoffeeCupProps) {
       color: "#F5EFE6",
       roughness: 0.6,
       metalness: 0.05,
-      side: THREE.DoubleSide,
     });
     // Asa en forma de C: medio toro abierto hacia la taza.
     const handleGeometry = new THREE.TorusGeometry(0.21, 0.048, 18, 48, Math.PI * 1.15);

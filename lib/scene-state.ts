@@ -14,6 +14,8 @@ export interface HeroSceneState {
   /** Ángulo de la cámara alrededor del eje Y, en radianes. */
   camAngle: number;
   camHeight: number;
+  /** Desplazamiento vertical del punto al que mira la cámara (negativo sube la taza en pantalla). */
+  lookY: number;
   /** 1 = taza desplazada para dejar espacio al texto; 0 = taza centrada. */
   framing: number;
   /** Rotación global de los granos alrededor del eje Y. */
@@ -36,6 +38,7 @@ export const INITIAL_HERO_SCENE: Readonly<HeroSceneState> = {
   camRadius: 4,
   camAngle: 0,
   camHeight: 0.5,
+  lookY: 0,
   framing: 1,
   beanSpin: 0,
   roast: 0,

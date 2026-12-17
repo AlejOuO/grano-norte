@@ -48,15 +48,13 @@ export default function Products() {
           </p>
         </div>
 
-        <ul className="mt-14 grid grid-cols-1 gap-x-8 gap-y-14 sm:grid-cols-2 lg:mt-20 lg:grid-cols-4 lg:gap-x-0">
+        <ul className="mt-14 grid grid-cols-1 gap-x-8 gap-y-14 sm:grid-cols-2 lg:-mx-7 lg:mt-20 lg:grid-cols-4 lg:gap-x-0">
           {products.map((product, index) => (
             <li
               key={product.id}
               className={clsx(
                 "flex flex-col lg:px-7",
                 index > 0 && "lg:border-l lg:border-text/15",
-                index === 0 && "lg:pl-0",
-                index === products.length - 1 && "lg:pr-0",
               )}
             >
               <div className="aspect-[6/5] overflow-hidden rounded-[18px]">
@@ -75,8 +73,8 @@ export default function Products() {
 
               <div className="mt-auto flex items-end justify-between gap-4 pt-7">
                 <p className="leading-none">
-                  <span className="font-display text-[2.1rem] font-bold tracking-[-0.02em]">{product.price}</span>
-                  <span className="ml-1.5 text-sm text-text/60">/ {product.weight}</span>
+                  <span className="block font-display text-[2.1rem] font-bold tracking-[-0.02em]">{product.price}</span>
+                  <span className="mt-1.5 block text-sm text-text/65">por bolsa de {product.weight}</span>
                 </p>
                 <PedirButton
                   label={`Pedir ${product.name}`}

@@ -159,6 +159,7 @@ export default function Hero() {
         // Money shot: los granos tostados forman un anillo alrededor de la taza.
         .to(heroScene, { gather: 1, duration: 0.1, ease: "power2.inOut" }, 0.7)
         .to(heroScene, { intensity: 1, duration: 0.08 }, 0.74)
+        .to(heroScene, { lookY: -0.32, duration: 0.08, ease: "power1.inOut" }, 0.72)
         .to(heroScene, { beanSpin: Math.PI * 2.1, duration: 0.25 }, 0.75)
         // 4. Fade out del canvas hacia el crema de la siguiente sección.
         .to(canvasWrap, { opacity: 0, duration: 0.1, ease: "power1.in" }, 0.9)
@@ -254,7 +255,7 @@ export default function Hero() {
           className="absolute inset-x-0 bottom-0 z-10 px-6 pb-24 md:inset-y-0 md:flex md:max-w-[52rem] md:flex-col md:justify-center md:px-12 md:pb-0"
           style={scrollDriven ? { opacity: copyOpacity, y: copyY } : undefined}
         >
-          <h1 className="font-display text-[clamp(2.9rem,10.5vw,4rem)] font-bold leading-[0.95] tracking-[-0.035em] md:text-[clamp(4.5rem,8vw,7.75rem)]">
+          <h1 className="font-display text-[clamp(2.9rem,10.5vw,4rem)] font-bold leading-[0.95] tracking-[-0.028em] [word-spacing:0.04em] md:text-[clamp(4.5rem,8vw,7.75rem)]">
             {words.map((word, i) => (
               <span key={word + i} className="inline-block overflow-hidden pb-[0.08em] align-bottom">
                 <motion.span

@@ -34,7 +34,9 @@ function CameraRig({ isMobile }: { isMobile: boolean }) {
     parallax.current.y += (py - parallax.current.y) * ease;
 
     // En vertical la taza necesita más distancia para caber a lo ancho.
-    const radius = s.camRadius * (isMobile ? 1.38 : 1);
+    const aspect = state.size.width / Math.max(state.size.height, 1);
+    const fit = Math.max(1, 0.82 / aspect);
+    const radius = s.camRadius * fit;
     const angle = s.camAngle + parallax.current.x * 0.06;
     const height = s.camHeight + parallax.current.y * 0.06;
 
@@ -42,8 +44,8 @@ function CameraRig({ isMobile }: { isMobile: boolean }) {
 
     // Mientras se lee el texto, la taza se corre a la derecha (escritorio)
     // o hacia arriba (móvil). framing pasa a 0 y queda centrada.
-    if (isMobile) target.set(0, 0.05 - 0.62 * s.framing, 0);
-    else target.set(-0.78 * s.framing, 0.05, 0);
+    if (isMobile) target.set(0, 0.05 + (s.lookY - 0.7 * s.framing) * fit, 0);
+    else target.set(-0.78 * s.framing, 0.05 + s.lookY, 0);
     target.applyAxisAngle(THREE.Object3D.DEFAULT_UP, angle);
     state.camera.lookAt(target);
   });

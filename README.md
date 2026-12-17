@@ -1,36 +1,28 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Grano Norte
 
-## Getting Started
+Concepto ficticio de una tostadora de café de especialidad en Villavicencio, diseñado y desarrollado por [Shadeck](https://shadeck.dev) como pieza de muestra. Grano Norte no existe: no vende café y los botones "Pedir" solo abren un aviso del concepto.
 
-First, run the development server:
+- `/`: el "después". Hero 3D hecho con código (Three.js + React Three Fiber, sin modelos descargados) y controlado por el scroll.
+- `/antes`: el mismo café con un sitio típico de PyME de 2014.
+
+## Comandos
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+bun install
+bun run dev        # desarrollo
+bun run build      # build de producción
+bun run lint
+bunx tsc --noEmit
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Para ver el fallback estático (sin WebGL) en cualquier equipo: `/?fallback=1`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Cómo está armado
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `components/hero-3d/`: taza (LatheGeometry + Torus), superficie del café, vapor y granos (InstancedMesh con shader propio).
+- `lib/shaders/`: GLSL de granos, vapor y líquido.
+- `lib/scene-state.ts`: estado mutable que GSAP ScrollTrigger interpola con `scrub` y que la escena lee en cada frame. Todo es reversible al subir.
+- `components/sections/Hero.tsx`: guion del scroll (acercamiento → tueste → giro de cámara → money shot → salida) y revelado del texto línea a línea.
+- `lib/utils/fictional-content.ts`: todo el contenido ficticio.
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Todo el sitio va con `noindex` (meta y cabecera `X-Robots-Tag`): es un negocio ficticio.

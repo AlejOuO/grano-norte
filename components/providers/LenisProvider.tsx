@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import Lenis from "lenis";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -21,10 +22,13 @@ if (typeof window !== "undefined") {
 
 export default function LenisProvider({ children }: { children: ReactNode }) {
   const lenisRef = useRef<Lenis | null>(null);
+  const pathname = usePathname();
+  // El "antes" imita un sitio de 2014: scroll nativo, sin suavizado.
+  const enabled = !pathname.startsWith("/antes");
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) return;
+    if (reduced || !enabled) return;
 
     const lenis = new Lenis({
       duration: 1.15,
@@ -44,7 +48,7 @@ export default function LenisProvider({ children }: { children: ReactNode }) {
       lenis.destroy();
       lenisRef.current = null;
     };
-  }, []);
+  }, [enabled]);
 
   const controller = useMemo<LenisController>(
     () => ({

@@ -78,7 +78,7 @@ export default function FloatingBeans({ count, isMobile }: FloatingBeansProps) {
 
       // Anillo orbital del money shot, levemente inclinado.
       const angle = Math.atan2(z, x);
-      const ringRadius = 1.15 + random() * 0.95;
+      const ringRadius = 1.4 + random() * 0.8;
       const ringY = 0.05 + (random() - 0.5) * 0.38 + Math.sin(angle) * 0.16;
       ring.set([Math.cos(angle) * ringRadius, ringY, Math.sin(angle) * ringRadius], i * 3);
 

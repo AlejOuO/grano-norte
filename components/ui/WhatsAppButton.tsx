@@ -21,7 +21,7 @@ export default function WhatsAppButton({
       target="_blank"
       rel="noopener noreferrer"
       className={clsx(
-        "inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-[15px] font-semibold text-text-inverse transition-colors duration-200 hover:bg-[#4d2a14]",
+        "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary px-6 py-3 text-[15px] font-semibold text-text-inverse transition-colors duration-200 hover:bg-[#4d2a14]",
         className,
       )}
     >
