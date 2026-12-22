@@ -105,7 +105,7 @@ function ConceptModal({ onClose }: { onClose: () => void }) {
       transition={{ duration: 0.25, ease: "easeOut" }}
     >
       <div
-        className="absolute inset-0 bg-background-dark/60 backdrop-blur-md"
+        className="absolute inset-0 bg-ink/60 backdrop-blur-md"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -115,16 +115,16 @@ function ConceptModal({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-labelledby="concept-modal-title"
         aria-describedby="concept-modal-body"
-        className="relative w-full max-w-[30rem] rounded-[28px] bg-background px-7 pb-7 pt-8 text-text shadow-[0_30px_80px_-20px_rgba(26,20,16,0.55)] sm:px-9 sm:pb-9 sm:pt-10"
+        className="relative w-full max-w-[32rem] rounded-[10px] border border-cream/10 bg-ink-2 px-7 pb-7 pt-8 text-cream shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] sm:px-9 sm:pb-9 sm:pt-10"
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
       >
-        <h2 id="concept-modal-title" className="font-display text-[1.9rem] font-medium leading-[1.1] tracking-[-0.01em]">
+        <h2 id="concept-modal-title" className="font-display text-[2rem] font-light leading-[1.1] tracking-[-0.01em]">
           ¿Te gusta este concepto?
         </h2>
-        <div id="concept-modal-body" className="mt-4 space-y-3 text-[15px] leading-relaxed text-text/80">
+        <div id="concept-modal-body" className="mt-4 space-y-3 text-[15px] leading-[1.65] text-cream/70">
           <p>
             Grano Norte es un proyecto ficticio diseñado y desarrollado por Shadeck para mostrar lo que es
             posible construir hoy con código.
@@ -138,7 +138,7 @@ function ConceptModal({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center justify-center rounded-full border border-text/20 px-6 py-3 text-[15px] font-semibold text-text transition-colors duration-200 hover:border-text/50 sm:flex-1"
+            className="inline-flex items-center justify-center rounded-full border border-cream/20 whitespace-nowrap px-6 py-3 text-[15px] font-medium text-cream transition-colors duration-300 hover:border-cream/60 sm:flex-1"
           >
             Seguir explorando
           </button>

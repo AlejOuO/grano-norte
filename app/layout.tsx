@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Inter } from "next/font/google";
+import { Fraunces, Inter, JetBrains_Mono } from "next/font/google";
 import LenisProvider from "@/components/providers/LenisProvider";
 import { ConceptModalProvider } from "@/components/ui/ConceptModal";
 import "./globals.css";
 
-// Fraunces variable: se usan los pesos 500 y 700, con eje de tamaño óptico.
+// Fraunces variable (pesos 300-400 en titulares) con eje de tamaño óptico.
 const fraunces = Fraunces({
   variable: "--font-fraunces",
   subsets: ["latin"],
@@ -15,7 +15,13 @@ const fraunces = Fraunces({
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
-  weight: ["400", "600"],
+  display: "swap",
+});
+
+const jetbrains = JetBrains_Mono({
+  variable: "--font-jetbrains",
+  subsets: ["latin"],
+  weight: ["400"],
   display: "swap",
 });
 
@@ -29,12 +35,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1A1410",
+  themeColor: "#0A0806",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es-CO" className={`${fraunces.variable} ${inter.variable}`}>
+    <html lang="es-CO" className={`${fraunces.variable} ${inter.variable} ${jetbrains.variable}`}>
       <body>
         <LenisProvider>
           <ConceptModalProvider>{children}</ConceptModalProvider>

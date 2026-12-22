@@ -21,11 +21,11 @@ export default function WhatsAppButton({
       target="_blank"
       rel="noopener noreferrer"
       className={clsx(
-        "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary px-6 py-3 text-[15px] font-semibold text-text-inverse transition-colors duration-200 hover:bg-[#4d2a14]",
+        "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-cream px-6 py-3 text-[15px] font-medium text-ink transition-colors duration-300 hover:bg-[#f3ead9]",
         className,
       )}
     >
-      <MessageCircle aria-hidden="true" className="size-[18px]" strokeWidth={2} />
+      <MessageCircle aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
       {children}
     </a>
   );

@@ -14,6 +14,7 @@ export default function HomePage() {
         <FAQ />
       </main>
       <Footer />
+      <div aria-hidden="true" className="film-grain" />
     </>
   );
 }

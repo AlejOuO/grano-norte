@@ -45,7 +45,7 @@ export const steamFragmentShader = /* glsl */ `
     vec2 coord = gl_PointCoord - 0.5;
     float dist = length(coord);
 
-    float fadeIn = smoothstep(0.0, 0.12, vT);
+    float fadeIn = smoothstep(0.06, 0.32, vT); // nace ya fuera de la taza: no vela el café
     float fadeOut = 1.0 - smoothstep(0.35, 1.0, vT);
     float soft = smoothstep(0.5, 0.0, dist);
     float alpha = soft * soft * 0.6 * fadeIn * fadeOut * 0.13 * uDensity;

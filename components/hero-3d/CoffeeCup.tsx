@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
+import { loadPbrSet } from "@/lib/three/pbr";
 
 /**
  * Perfil 2D de la taza (radio, altura), escrito de adentro hacia afuera:
@@ -50,9 +51,22 @@ const SAUCER_PROFILE: ReadonlyArray<readonly [number, number]> = [
 
 export const SAUCER_BOTTOM_Y = -0.566;
 
-function lathe(profile: ReadonlyArray<readonly [number, number]>, segments: number): THREE.LatheGeometry {
+/** Torno + un leve temblor de pared (menos de 1%), como una pieza hecha a mano. */
+function lathe(profile: ReadonlyArray<readonly [number, number]>, segments: number, wobble: number): THREE.LatheGeometry {
   const points = [...profile].reverse().map(([x, y]) => new THREE.Vector2(x, y));
-  return new THREE.LatheGeometry(points, segments);
+  const geometry = new THREE.LatheGeometry(points, segments);
+  if (wobble > 0) {
+    const position = geometry.getAttribute("position") as THREE.BufferAttribute;
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i);
+      const y = position.getY(i);
+      const z = position.getZ(i);
+      const theta = Math.atan2(z, x);
+      const k = 1 + wobble * (Math.sin(theta * 3 + y * 5) * 0.6 + Math.sin(theta * 7 - y * 9) * 0.4);
+      position.setXYZ(i, x * k, y, z * k);
+    }
+  }
+  return geometry;
 }
 
 interface CoffeeCupProps {
@@ -61,16 +75,26 @@ interface CoffeeCupProps {
 
 export default function CoffeeCup({ segments = 72 }: CoffeeCupProps) {
   const { cup, saucer, handle, material } = useMemo(() => {
-    const ceramic = new THREE.MeshStandardMaterial({
-      color: "#F5EFE6",
-      roughness: 0.6,
-      metalness: 0.05,
+    const pbr = loadPbrSet("ceramic", [3, 1.5]);
+    const ceramic = new THREE.MeshPhysicalMaterial({
+      map: pbr.map,
+      normalMap: pbr.normalMap,
+      normalScale: new THREE.Vector2(0.28, 0.28),
+      roughnessMap: pbr.roughnessMap,
+      roughness: 0.3,
+      aoMap: pbr.aoMap,
+      aoMapIntensity: 0.35,
+      metalness: 0,
+      clearcoat: 0.2,
+      clearcoatRoughness: 0.4,
     });
+    // El albedo de la textura es beige: este factor lo lleva a crema cerámica (#E8DDC9).
+    ceramic.color.setRGB(1.23, 1.25, 1.28);
     // Asa en forma de C: medio toro abierto hacia la taza.
-    const handleGeometry = new THREE.TorusGeometry(0.21, 0.048, 18, 48, Math.PI * 1.15);
+    const handleGeometry = new THREE.TorusGeometry(0.21, 0.048, 20, 56, Math.PI * 1.15);
     return {
-      cup: lathe(CUP_PROFILE, segments),
-      saucer: lathe(SAUCER_PROFILE, segments),
+      cup: lathe(CUP_PROFILE, segments, 0.006),
+      saucer: lathe(SAUCER_PROFILE, segments, 0.003),
       handle: handleGeometry,
       material: ceramic,
     };
@@ -95,6 +119,7 @@ export default function CoffeeCup({ segments = 72 }: CoffeeCupProps) {
         position={[0.57, 0.04, 0]}
         rotation={[0, 0, -Math.PI * 0.575]}
         castShadow
+        receiveShadow
       />
       <mesh geometry={saucer} material={material} castShadow receiveShadow />
     </group>
