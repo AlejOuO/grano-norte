@@ -23,12 +23,12 @@ interface LiquidUniforms {
   uIntensity: THREE.IUniform<number>;
 }
 
-interface CoffeeSurfaceProps {
-  /** La transmisión cuesta un pase extra de render: solo en escritorio. */
-  transmission: boolean;
-}
-
-export default function CoffeeSurface({ transmission }: CoffeeSurfaceProps) {
+/**
+ * Sin transmisión: en una GPU integrada el pase extra costaba ~11 ms por cuadro
+ * y, con un café así de oscuro, no se distinguía. Se conservan el IOR del agua
+ * y la atenuación para los reflejos.
+ */
+export default function CoffeeSurface() {
   const meshRef = useRef<THREE.Mesh<THREE.CircleGeometry, THREE.MeshPhysicalMaterial>>(null);
 
   const { geometry, material } = useMemo(() => {
@@ -37,9 +37,8 @@ export default function CoffeeSurface({ transmission }: CoffeeSurfaceProps) {
       color: "#1A0A05",
       roughness: 0.16,
       metalness: 0,
-      transmission: transmission ? 0.6 : 0,
-      thickness: 2,
       ior: 1.33,
+      thickness: 2,
       attenuationDistance: 0.5,
       attenuationColor: new THREE.Color("#0D0503"),
     });
@@ -54,10 +53,10 @@ export default function CoffeeSurface({ transmission }: CoffeeSurfaceProps) {
         .replace("#include <color_fragment>", `#include <color_fragment>\n${liquidColorFragment}`)
         .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>\n${liquidEnvFragment}`);
     };
-    mat.customProgramCacheKey = () => `grano-norte-liquid-${transmission ? "t" : "o"}`;
+    mat.customProgramCacheKey = () => "grano-norte-liquid";
     mat.userData.uniforms = uniforms;
     return { geometry: new THREE.CircleGeometry(LIQUID_RADIUS, 72), material: mat };
-  }, [transmission]);
+  }, []);
 
   useEffect(
     () => () => {

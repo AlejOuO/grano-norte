@@ -2,6 +2,7 @@
  * Renderiza las imágenes fijas de public/stills con el mismo código 3D del sitio.
  * 1. bun run dev            (en otra terminal)
  * 2. BROWSER="ruta/a/chrome-o-edge" bun scripts/render-stills.mjs
+ *    ONLY=honey   → solo las tomas cuyo nombre contiene "honey"
  */
 import puppeteer from "puppeteer-core";
 import sharp from "sharp";
@@ -12,7 +13,7 @@ const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const BROWSER = process.env.BROWSER ?? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const OUT = new URL("../public/stills/", import.meta.url);
 
-const shots = [
+const allShots = [
   { name: "hero-desktop", url: "/stills?shot=hero", w: 1600, h: 1000, dpr: 1, out: [1600, 1000] },
   { name: "hero-mobile", url: "/stills?shot=hero", w: 430, h: 932, dpr: 2, out: [860, 1864] },
   ...["lavado-casanare", "honey-del-meta", "natural-villavicencio", "piedemonte-especial"].map((id) => ({
@@ -24,6 +25,8 @@ const shots = [
     out: [960, 1200],
   })),
 ];
+
+const shots = process.env.ONLY ? allShots.filter((s) => s.name.includes(process.env.ONLY)) : allShots;
 
 mkdirSync(new URL("products/", OUT), { recursive: true });
 const browser = await puppeteer.launch({

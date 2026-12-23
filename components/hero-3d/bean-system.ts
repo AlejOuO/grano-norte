@@ -5,6 +5,7 @@ import {
   beanBeginVertex,
   beanFragmentPars,
   beanMapFragment,
+  beanNormalFragment,
   beanRoughnessFragment,
   beanVertexPars,
 } from "@/lib/shaders/beans";
@@ -50,13 +51,16 @@ export function createBeanGeometry(widthSegments: number, heightSegments: number
   const v = new THREE.Vector3();
   for (let i = 0; i < position.count; i++) {
     v.fromBufferAttribute(position, i);
-    v.set(v.x * 1.4, v.y * 0.9, v.z * 0.7);
+    // Un lado algo más lleno que el otro: el grano real no es simétrico.
+    const bulge = 1 + 0.06 * Math.sin((v.x / 0.08) * 1.4);
+    v.set(v.x * 1.4, v.y * 0.9 * bulge, v.z * 0.72);
     if (v.z > 0) {
-      v.z *= 0.55;
+      // Cara plana: apenas convexa, con el canto redondeado.
+      v.z *= 0.42;
       const creaseY = Math.sin(v.x * 28) * 0.008;
-      const groove = Math.exp(-Math.pow((v.y - creaseY) / 0.014, 2));
+      const groove = Math.exp(-Math.pow((v.y - creaseY) / 0.016, 2));
       const along = 1 - Math.pow(Math.min(Math.abs(v.x) / 0.108, 1), 4);
-      v.z -= groove * along * 0.022;
+      v.z -= groove * along * 0.012;
     }
     position.setXYZ(i, v.x, v.y, v.z);
   }
@@ -105,21 +109,100 @@ export function createHeroBeanLayout(count: number, seed: number): BeanLayout {
   return layout;
 }
 
-/** Racimo compacto de granos para las fotos de producto. */
-export function createClusterLayout(count: number, seed: number): BeanLayout {
+/** Pared interior del cuenco de las fotos de producto: (radio, altura). */
+export const BOWL_INNER: ReadonlyArray<readonly [number, number]> = [
+  [0.0, 0.08],
+  [0.3, 0.09],
+  [0.52, 0.15],
+  [0.68, 0.27],
+  [0.8, 0.43],
+  [0.86, 0.58],
+];
+export const BOWL_RIM_Y = 0.62;
+/** Los granos del montón van a escala real frente al cuenco (unos 12 granos de diámetro). */
+const BOWL_BEAN_SCALE = 0.6;
+export const HEAP_RADIUS = 0.82;
+
+/** Altura de la superficie del montón (una cúpula baja que asoma sobre el borde). */
+export function heapDomeY(r: number): number {
+  return BOWL_RIM_Y - 0.03 + 0.14 * (1 - Math.pow(Math.min(r / HEAP_RADIUS, 1), 2));
+}
+
+/** Radio interior del cuenco a una altura dada (interpolación del perfil). */
+function bowlRadiusAt(y: number): number {
+  if (y <= BOWL_INNER[0][1]) return 0;
+  for (let i = 1; i < BOWL_INNER.length; i++) {
+    const [r1, y1] = BOWL_INNER[i];
+    const [r0, y0] = BOWL_INNER[i - 1];
+    if (y <= y1) return r0 + ((y - y0) / (y1 - y0)) * (r1 - r0);
+  }
+  return BOWL_INNER[BOWL_INNER.length - 1][0];
+}
+
+/** Altura del fondo interior del cuenco a un radio dado. */
+function bowlFloorAt(r: number): number {
+  for (let i = 1; i < BOWL_INNER.length; i++) {
+    const [r1, y1] = BOWL_INNER[i];
+    const [r0, y0] = BOWL_INNER[i - 1];
+    if (r <= r1) return y0 + ((r - r0) / (r1 - r0)) * (y1 - y0);
+  }
+  return BOWL_INNER[BOWL_INNER.length - 1][1];
+}
+
+const tmpQuat = new THREE.Quaternion();
+const tmpYaw = new THREE.Quaternion();
+const AXIS_X = new THREE.Vector3(1, 0, 0);
+const AXIS_Y = new THREE.Vector3(0, 1, 0);
+
+/** Guarda una orientación fija (sin giro) como eje + ángulo, que es lo que lee el shader. */
+function setStaticOrientation(layout: BeanLayout, i: number, q: THREE.Quaternion): void {
+  const w = Math.min(Math.max(q.w, -1), 1);
+  const angle = 2 * Math.acos(w);
+  const s = Math.sqrt(1 - w * w);
+  const axis = s < 1e-4 ? [1, 0, 0] : [q.x / s, q.y / s, q.z / s];
+  layout.rot.set([axis[0], axis[1], axis[2], 0], i * 4);
+  layout.phase[i] = angle;
+}
+
+/**
+ * Montón de granos en un cuenco + unos pocos sueltos sobre la mesa, para las
+ * fotos de producto. La mayoría va en las capas de arriba: es lo que se ve.
+ */
+export function createBowlLayout(count: number, loose: number, seed: number): BeanLayout {
   const random = createRandom(seed);
-  const layout = allocate(count);
+  const layout = allocate(count + loose);
   for (let i = 0; i < count; i++) {
-    const angle = random() * Math.PI * 2;
-    const radius = Math.sqrt(random()) * 0.3;
-    const p: [number, number, number] = [
-      Math.cos(angle) * radius * 1.25,
-      (random() - 0.5) * 0.3,
-      Math.sin(angle) * radius * 0.9,
-    ];
+    const theta = random() * Math.PI * 2;
+    let r = Math.sqrt(random()) * HEAP_RADIUS;
+    const dome = heapDomeY(r);
+    const depth = Math.abs(random() + random() - 1) * 0.07;
+    const y = Math.max(dome - depth, bowlFloorAt(r) + 0.03);
+    // Ningún grano atraviesa la pared del cuenco.
+    r = Math.min(r, bowlRadiusAt(Math.min(y, BOWL_RIM_Y - 0.02)) - 0.07);
+    const p: [number, number, number] = [Math.cos(theta) * r, y, Math.sin(theta) * r];
     layout.base.set(p, i * 3);
     layout.ring.set(p, i * 3);
     fillInstance(layout, i, random, false);
+    layout.phase[i] = random() * Math.PI * 2;
+    layout.scale[i] *= BOWL_BEAN_SCALE;
+  }
+
+  // Sueltos, acostados sobre la mesa: con la cara plana arriba o abajo.
+  for (let j = 0; j < loose; j++) {
+    const i = count + j;
+    const theta = Math.PI * (0.2 + random() * 0.6);
+    const r = 1.0 + random() * 0.32;
+    fillInstance(layout, i, random, false);
+    layout.scale[i] *= BOWL_BEAN_SCALE;
+    const faceUp = random() > 0.45;
+    tmpQuat.setFromAxisAngle(AXIS_X, faceUp ? -Math.PI / 2 : Math.PI / 2);
+    tmpYaw.setFromAxisAngle(AXIS_Y, random() * Math.PI * 2);
+    tmpQuat.premultiply(tmpYaw);
+    setStaticOrientation(layout, i, tmpQuat);
+    const restY = (faceUp ? 0.058 : 0.022) * layout.scale[i];
+    const p: [number, number, number] = [Math.cos(theta) * r, restY, Math.sin(theta) * r];
+    layout.base.set(p, i * 3);
+    layout.ring.set(p, i * 3);
   }
   return layout;
 }
@@ -166,9 +249,10 @@ export function createBeanUniforms(): BeanUniforms {
     uCamRight: { value: new THREE.Vector3(1, 0, 0) },
     uCamUp: { value: new THREE.Vector3(0, 1, 0) },
     // Familia tierra-oliva: nada de verdes neón ni marrones de dibujo.
-    uGreen: { value: new THREE.Color("#5A6B3A") },
-    uDrying: { value: new THREE.Color("#9C8C5A") },
-    uCinnamon: { value: new THREE.Color("#7A4A26") },
+    // El verde del café crudo es apagado, casi gris: oliva desaturado.
+    uGreen: { value: new THREE.Color("#55613F") },
+    uDrying: { value: new THREE.Color("#8E8156") },
+    uCinnamon: { value: new THREE.Color("#6B4A30") },
     uRoasted: { value: new THREE.Color("#2D1810") },
     uTint: { value: new THREE.Color("#FFFFFF") },
     uMapMean: { value: BEAN_MAP_MEAN },
@@ -198,9 +282,9 @@ export function createBeanMaterials(): BeanMaterials {
     color: "#FFFFFF",
     map: pbr.map,
     normalMap: pbr.normalMap,
-    normalScale: new THREE.Vector2(1.4, 1.4),
+    normalScale: new THREE.Vector2(1.1, 1.1),
     roughnessMap: pbr.roughnessMap,
-    roughness: 0.7,
+    roughness: 0.8,
     aoMap: pbr.aoMap,
     aoMapIntensity: 1,
     metalness: 0,
@@ -210,7 +294,8 @@ export function createBeanMaterials(): BeanMaterials {
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\n${beanFragmentPars}`)
       .replace("#include <map_fragment>", beanMapFragment)
-      .replace("#include <roughnessmap_fragment>", beanRoughnessFragment);
+      .replace("#include <roughnessmap_fragment>", beanRoughnessFragment)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${beanNormalFragment}`);
   };
   material.customProgramCacheKey = () => "grano-norte-bean";
   material.userData.uniforms = uniforms;

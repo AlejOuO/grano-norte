@@ -6,7 +6,7 @@ import Reveal from "@/components/ui/Reveal";
 
 export default function Products() {
   return (
-    <section id="productos" className="scroll-mt-6 bg-ink px-6 pb-24 pt-28 md:px-12 md:pb-36 md:pt-40">
+    <section id="productos" className="scroll-mt-6 grain bg-ink px-6 pb-24 pt-28 md:px-12 md:pb-36 md:pt-40">
       <Reveal className="mx-auto max-w-[80rem]">
         <div className="grid gap-6 md:grid-cols-[1.15fr_1fr] md:items-end md:gap-16">
           <h2 className="font-display text-[clamp(2.5rem,6vw,4.75rem)] font-light leading-[1] tracking-[-0.025em]">
@@ -24,10 +24,10 @@ export default function Products() {
               key={product.id}
               className={clsx("flex flex-col lg:px-6", index > 0 && "lg:border-l lg:border-cream/10")}
             >
-              <div className="relative aspect-[4/5] overflow-hidden rounded-[6px] bg-ink-2">
+              <div className="relative aspect-[4/5] bg-ink-2">
                 <Image
                   src={`/stills/products/${product.id}.webp`}
-                  alt={`Granos de ${product.name}, tueste ${product.process === "Edición limitada" ? "de edición limitada" : product.process.toLowerCase()}`}
+                  alt={`Cuenco de cerámica lleno de granos tostados de ${product.name}, sobre una mesa de madera`}
                   fill
                   sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 92vw"
                   className="object-cover"

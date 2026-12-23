@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import {
   motion,
   useMotionValueEvent,
@@ -28,19 +28,20 @@ type HeroMode = "pending" | "3d" | "fallback";
 /**
  * Guion del scroll del hero (progreso 0 → 1 de la sección fijada). Todo con
  * scrub: al subir, cada paso se deshace exactamente al revés.
- * 0.00–0.25  dolly in y los granos giran; el texto se revela línea a línea
- * 0.25–0.50  los granos pasan de verdes a tostados
+ * 0.00–0.29  dolly in y los granos giran; el texto se revela línea a línea y sale
+ * 0.30–0.55  los granos pasan de verdes a tostados (el medidor aparece sin texto encima)
  * 0.50–0.75  la cámara baja y rodea la taza hacia un ángulo lateral
  * 0.70–0.90  money shot: anillo de granos tostados, más luz, más vapor, "Grano Norte"
  * 0.90–1.00  el canvas se funde con el fondo de la sección de productos
  */
 const STAGES = {
-  subtitle1: [0.035, 0.09],
-  subtitle2: [0.075, 0.13],
-  ctas: [0.115, 0.17],
-  copyOut: [0.28, 0.38],
-  meter: [0.2, 0.26, 0.52, 0.58],
-  roast: [0.25, 0.5],
+  subtitle1: [0.02, 0.06],
+  subtitle2: [0.05, 0.09],
+  ctas: [0.08, 0.12],
+  copyOut: [0.21, 0.28],
+  // El medidor entra cuando el copy ya salió: nunca comparten pantalla.
+  meter: [0.28, 0.32, 0.56, 0.61],
+  roast: [0.3, 0.55],
   money: [0.77, 0.82, 0.89, 0.95],
 } as const;
 
@@ -62,33 +63,49 @@ function useReveal(progress: MotionValue<number>, range: readonly [number, numbe
  * para que su estado (etapa y temperatura) no vuelva a renderizar el hero.
  */
 function RoastMeter({ progress }: { progress: MotionValue<number> }) {
-  const [label, setLabel] = useState<string>(ROAST_STAGES[0].label);
-  const [temp, setTemp] = useState<number>(90);
+  // Etapa y temperatura se escriben directo en el DOM: cambian en cada cuadro
+  // de scroll y no vale la pena pasar por un render de React.
+  const labelRef = useRef<HTMLParagraphElement>(null);
+  const tempRef = useRef<HTMLSpanElement>(null);
   const opacity = useTransform(progress, [...STAGES.meter], [0, 1, 1, 0]);
   const fill = useTransform(progress, [...STAGES.roast], [0, 1]);
+  // Color sólido que cambia con el tueste. (Un degradado de cuatro paradas
+  // obligaba al navegador a compilar un shader de rasterizado a mitad del
+  // scroll: ~300 ms congelado en una GPU integrada.)
+  const fillColor = useTransform(
+    progress,
+    [STAGES.roast[0], STAGES.roast[0] + 0.1, STAGES.roast[0] + 0.18, STAGES.roast[1]],
+    ["#5A6B3A", "#9C8C5A", "#7A4A26", "#B8945F"],
+  );
 
   useMotionValueEvent(progress, "change", (v: number) => {
     const roast = Math.min(Math.max((v - STAGES.roast[0]) / (STAGES.roast[1] - STAGES.roast[0]), 0), 1);
     const stage = ROAST_STAGES.find((s) => roast < s.until) ?? ROAST_STAGES[ROAST_STAGES.length - 1];
-    setLabel(stage.label);
-    setTemp(Math.round(90 + roast * 122));
+    const label = labelRef.current;
+    const temp = tempRef.current;
+    if (label && label.textContent !== stage.label) label.textContent = stage.label;
+    if (temp) temp.textContent = `${Math.round(90 + roast * 122)} °C`;
   });
 
   return (
     <motion.div
       aria-hidden="true"
-      className="absolute left-6 top-24 z-10 w-[min(15rem,60vw)] md:bottom-12 md:left-12 md:top-auto"
+      className="absolute left-6 top-24 z-10 w-[min(15rem,60vw)] will-change-[opacity] md:bottom-12 md:left-12 md:top-auto"
       style={{ opacity }}
     >
       <div className="flex items-baseline justify-between gap-4">
         <span className="label-mono text-cream/50">Tueste</span>
-        <span className="label-mono tabular-nums text-cream/70">{temp} °C</span>
+        <span ref={tempRef} className="label-mono tabular-nums text-cream/70">
+          90 °C
+        </span>
       </div>
-      <p className="mt-2 font-display text-[1.6rem] font-light leading-none text-cream">{label}</p>
+      <p ref={labelRef} className="mt-2 font-display text-[1.6rem] font-light leading-none text-cream">
+        {ROAST_STAGES[0].label}
+      </p>
       <div className="relative mt-4 h-px w-full bg-cream/15">
         <motion.div
-          className="absolute inset-y-0 left-0 w-full origin-left bg-[linear-gradient(to_right,#5A6B3A,#9C8C5A_35%,#7A4A26_68%,#B8945F)]"
-          style={{ scaleX: fill }}
+          className="absolute inset-y-0 left-0 w-full origin-left will-change-transform"
+          style={{ scaleX: fill, backgroundColor: fillColor }}
         />
       </div>
     </motion.div>
@@ -105,6 +122,11 @@ export default function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
   const canvasWrapRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState<boolean>(true);
+  // El canvas se monta cuando el navegador queda libre (después de la animación
+  // de entrada del título) y aparece en fundido cuando ya compiló sus shaders.
+  const [sceneMounted, setSceneMounted] = useState<boolean>(false);
+  const [sceneReady, setSceneReady] = useState<boolean>(false);
+  const handleSceneReady = useCallback((): void => setSceneReady(true), []);
   const lenis = useLenis();
 
   const progress = useScrollProgress(sectionRef);
@@ -151,7 +173,7 @@ export default function Hero() {
       tl.to(heroScene, { camRadius: 4.9, duration: 0.25, ease: "power1.inOut" }, 0)
         .to(heroScene, { beanSpin: Math.PI * 0.6, duration: 0.25 }, 0)
         // 2. Verde → tostado: el efecto estrella.
-        .to(heroScene, { roast: 1, duration: 0.25 }, 0.25)
+        .to(heroScene, { roast: 1, duration: STAGES.roast[1] - STAGES.roast[0] }, STAGES.roast[0])
         .to(heroScene, { beanSpin: Math.PI * 1.05, duration: 0.25 }, 0.25)
         // 3. La cámara baja y rodea la taza hacia el otro lado.
         .to(heroScene, { camAngle: -0.42, camHeight: 1.35, camRadius: 5.3, duration: 0.25, ease: "power1.inOut" }, 0.5)
@@ -206,6 +228,17 @@ export default function Hero() {
     };
   }, [mode]);
 
+  useEffect(() => {
+    if (mode !== "3d") return;
+    const idle = window.requestIdleCallback
+      ? window.requestIdleCallback(() => setSceneMounted(true), { timeout: 900 })
+      : window.setTimeout(() => setSceneMounted(true), 400);
+    return () => {
+      if (window.cancelIdleCallback) window.cancelIdleCallback(idle);
+      else window.clearTimeout(idle);
+    };
+  }, [mode]);
+
   // El render loop se pausa cuando el hero ya no está en pantalla.
   useEffect(() => {
     const section = sectionRef.current;
@@ -233,7 +266,14 @@ export default function Hero() {
       <div className="sticky top-0 h-svh min-h-[560px] w-full overflow-hidden bg-ink text-cream">
         {mode === "3d" && (
           <div ref={canvasWrapRef} className="absolute inset-0">
-            <Scene isMobile={isMobile} active={inView} />
+            <div
+              className={clsx(
+                "absolute inset-0 transition-opacity duration-[1600ms] ease-out",
+                sceneReady ? "opacity-100" : "opacity-0",
+              )}
+            >
+              {sceneMounted && <Scene isMobile={isMobile} active={inView} onReady={handleSceneReady} />}
+            </div>
           </div>
         )}
         {mode === "fallback" && <StaticHeroFallback />}
@@ -246,7 +286,7 @@ export default function Hero() {
         {/* Velo para que el texto se lea sobre los granos */}
         <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(10,8,6,0.94)_0%,rgba(10,8,6,0.6)_42%,transparent_68%)] md:bg-[linear-gradient(to_right,rgba(10,8,6,0.88)_0%,rgba(10,8,6,0.5)_38%,transparent_62%)]"
+          className="pointer-events-none absolute inset-0 will-change-[opacity] bg-[linear-gradient(to_top,rgba(10,8,6,0.94)_0%,rgba(10,8,6,0.6)_42%,transparent_68%)] md:bg-[linear-gradient(to_right,rgba(10,8,6,0.88)_0%,rgba(10,8,6,0.5)_38%,transparent_62%)]"
           style={scrollDriven ? { opacity: copyOpacity } : undefined}
         />
 
@@ -259,10 +299,10 @@ export default function Hero() {
 
         {/* Copy del hero */}
         <motion.div
-          className="absolute inset-x-0 bottom-0 z-10 px-6 pb-24 md:inset-y-0 md:flex md:max-w-[50rem] md:flex-col md:justify-center md:px-12 md:pb-0"
+          className="absolute inset-x-0 bottom-0 z-10 px-6 pb-24 will-change-[opacity,transform] md:inset-y-0 md:flex md:max-w-[min(50rem,54vw)] md:flex-col md:justify-center md:px-12 md:pb-0"
           style={scrollDriven ? { opacity: copyOpacity, y: copyY } : undefined}
         >
-          <h1 className="font-display text-[clamp(3rem,12vw,4.25rem)] font-light leading-[0.98] tracking-[-0.025em] md:text-[clamp(4.5rem,7.6vw,7.5rem)]">
+          <h1 className="font-display text-[clamp(3rem,12vw,4.25rem)] font-light leading-[0.98] tracking-[-0.025em] md:text-[clamp(3.5rem,min(7.6vw,13svh),7.5rem)]">
             {words.map((word, i) => (
               <span key={word + i} className="inline-block overflow-hidden pb-[0.1em] align-bottom">
                 <motion.span
@@ -281,10 +321,10 @@ export default function Hero() {
           <p className="mt-5 max-w-[30rem] text-[1.05rem] leading-[1.6] text-cream/75 md:mt-8 md:text-[1.2rem]">
             {scrollDriven ? (
               <>
-                <motion.span className="block" style={subtitle1}>
+                <motion.span className="block will-change-[opacity,transform]" style={subtitle1}>
                   {hero.subtitleLines[0]}
                 </motion.span>
-                <motion.span className="block" style={subtitle2}>
+                <motion.span className="block will-change-[opacity,transform]" style={subtitle2}>
                   {hero.subtitleLines[1]}
                 </motion.span>
               </>
@@ -301,7 +341,7 @@ export default function Hero() {
           </p>
 
           <motion.div
-            className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4 md:mt-11"
+            className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4 will-change-[opacity,transform] md:mt-11"
             style={scrollDriven ? { ...ctas, pointerEvents: ctasPointer } : undefined}
             initial={scrollDriven || reducedMotion ? false : { opacity: 0, y: 16 }}
             animate={scrollDriven ? undefined : { opacity: 1, y: 0 }}
@@ -331,7 +371,7 @@ export default function Hero() {
             {/* Money shot: cierre visual del recorrido */}
             <motion.div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-[24%] z-10 text-center md:bottom-[8%]"
+              className="pointer-events-none absolute inset-x-0 bottom-[24%] z-10 text-center will-change-[opacity,transform] md:bottom-[8%]"
               style={{ opacity: moneyOpacity, scale: moneyScale, y: moneyY }}
             >
               <p className="font-display text-[clamp(3.6rem,14vw,11rem)] font-light leading-[0.9] tracking-[-0.035em] text-cream">
@@ -342,7 +382,7 @@ export default function Hero() {
 
             <motion.div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-7 z-10 flex flex-col items-center gap-3"
+              className="pointer-events-none absolute inset-x-0 bottom-7 z-10 flex flex-col items-center gap-3 will-change-[opacity]"
               style={{ opacity: cueOpacity }}
             >
               <span className="label-mono text-cream/55">Desliza para tostar</span>

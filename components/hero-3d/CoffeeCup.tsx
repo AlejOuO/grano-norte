@@ -52,7 +52,7 @@ const SAUCER_PROFILE: ReadonlyArray<readonly [number, number]> = [
 export const SAUCER_BOTTOM_Y = -0.566;
 
 /** Torno + un leve temblor de pared (menos de 1%), como una pieza hecha a mano. */
-function lathe(profile: ReadonlyArray<readonly [number, number]>, segments: number, wobble: number): THREE.LatheGeometry {
+export function lathe(profile: ReadonlyArray<readonly [number, number]>, segments: number, wobble: number): THREE.LatheGeometry {
   const points = [...profile].reverse().map(([x, y]) => new THREE.Vector2(x, y));
   const geometry = new THREE.LatheGeometry(points, segments);
   if (wobble > 0) {
@@ -79,17 +79,19 @@ export default function CoffeeCup({ segments = 72 }: CoffeeCupProps) {
     const ceramic = new THREE.MeshPhysicalMaterial({
       map: pbr.map,
       normalMap: pbr.normalMap,
-      normalScale: new THREE.Vector2(0.28, 0.28),
+      // Cuerpo de gres apenas irregular bajo un esmalte liso y brillante:
+      // el clearcoat refleja nítidas las softboxes del HDRI, como en foto de estudio.
+      normalScale: new THREE.Vector2(0.14, 0.14),
       roughnessMap: pbr.roughnessMap,
-      roughness: 0.3,
+      roughness: 0.5,
       aoMap: pbr.aoMap,
       aoMapIntensity: 0.35,
       metalness: 0,
-      clearcoat: 0.2,
-      clearcoatRoughness: 0.4,
+      clearcoat: 1,
+      clearcoatRoughness: 0.07,
     });
     // El albedo de la textura es beige: este factor lo lleva a crema cerámica (#E8DDC9).
-    ceramic.color.setRGB(1.23, 1.25, 1.28);
+    ceramic.color.setRGB(1.34, 1.35, 1.37);
     // Asa en forma de C: medio toro abierto hacia la taza.
     const handleGeometry = new THREE.TorusGeometry(0.21, 0.048, 20, 56, Math.PI * 1.15);
     return {

@@ -146,4 +146,9 @@ export const mapEmbedUrl: string = `https://www.google.com/maps?q=${encodeURICom
   location.mapQuery,
 )}&output=embed`;
 
+/** Enlace para abrir la dirección en Google Maps (pestaña nueva). */
+export const mapLinkUrl: string = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+  location.mapQuery,
+)}`;
+
 export const SHADECK_URL = "https://shadeck.dev";

@@ -1,9 +1,10 @@
-import { location, mapEmbedUrl, openingHours } from "@/lib/utils/fictional-content";
+import { location, mapEmbedUrl, mapLinkUrl, openingHours } from "@/lib/utils/fictional-content";
+import MapFacade from "@/components/ui/MapFacade";
 import Reveal from "@/components/ui/Reveal";
 
 export default function HoursLocation() {
   return (
-    <section id="visitanos" className="scroll-mt-6 border-t border-cream/10 bg-ink-2 px-6 py-24 md:px-12 md:py-36">
+    <section id="visitanos" className="scroll-mt-6 border-t border-cream/10 grain bg-ink-2 px-6 py-24 md:px-12 md:py-36">
       <Reveal className="mx-auto grid max-w-[80rem] gap-14 md:grid-cols-2 md:gap-20">
         <div>
           <h2 className="font-display text-[clamp(2.5rem,6vw,4.75rem)] font-light leading-[1] tracking-[-0.025em]">
@@ -30,14 +31,13 @@ export default function HoursLocation() {
             <p className="label-mono mt-4 text-cream/50">{location.phone}</p>
             <p className="label-mono mt-1 normal-case tracking-[0.06em] text-cream/50">{location.email}</p>
           </address>
-          <div className="mt-8 min-h-[340px] flex-1 overflow-hidden rounded-[6px] bg-ink">
-            {/* Mapa oscurecido con filtros para que viva en la misma paleta. */}
-            <iframe
+          <div className="mt-8 min-h-[340px] flex-1 bg-ink">
+            {/* El mapa (oscurecido con filtros para vivir en la paleta) se carga a pedido. */}
+            <MapFacade
               title={`Mapa: ${location.address}`}
-              src={mapEmbedUrl}
-              className="h-full min-h-[340px] w-full border-0 opacity-80 [filter:invert(0.92)_hue-rotate(180deg)_sepia(0.35)_saturate(0.55)_brightness(0.8)_contrast(1.05)]"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
+              embedUrl={mapEmbedUrl}
+              linkUrl={mapLinkUrl}
+              area="Barzal Alto, Villavicencio"
             />
           </div>
         </div>

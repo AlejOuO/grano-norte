@@ -11,7 +11,7 @@ export default function FAQ() {
   const baseId = useId();
 
   return (
-    <section id="preguntas" className="scroll-mt-6 border-t border-cream/10 bg-ink px-6 py-24 md:px-12 md:py-36">
+    <section id="preguntas" className="scroll-mt-6 border-t border-cream/10 grain bg-ink px-6 py-24 md:px-12 md:py-36">
       <Reveal className="mx-auto grid max-w-[80rem] gap-12 md:grid-cols-[0.8fr_1.2fr] md:gap-20">
         <h2 className="font-display text-[clamp(2.5rem,6vw,4.75rem)] font-light leading-[1] tracking-[-0.025em]">
           Preguntas frecuentes

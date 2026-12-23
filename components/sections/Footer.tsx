@@ -2,7 +2,7 @@ import { brand, location, SHADECK_URL } from "@/lib/utils/fictional-content";
 
 export default function Footer() {
   return (
-    <footer className="border-t border-cream/10 bg-ink-2 px-6 pb-10 pt-20 text-cream md:px-12 md:pt-28">
+    <footer className="border-t border-cream/10 grain bg-ink-2 px-6 pb-10 pt-20 text-cream md:px-12 md:pt-28">
       <div className="mx-auto grid max-w-[80rem] gap-12 md:grid-cols-3 md:gap-16">
         <div>
           <p className="font-display text-[2.2rem] font-light leading-none tracking-[-0.015em]">{brand.name}</p>

@@ -30,6 +30,17 @@ export const beanVertexPars = /* glsl */ `
   attribute float aTone;
 
   varying float vTone;
+  varying vec3 vBeanPos;
+  varying vec3 vBeanAxisY;
+
+  // Ningún grano es igual: largo, ancho y grosor varían por instancia.
+  vec3 beanShape() {
+    return vec3(
+      1.0 + (aTone - 0.5) * 0.22,
+      1.0 + (fract(aPhase * 1.618) - 0.5) * 0.2,
+      1.0 + (fract(aPhase * 2.718) - 0.5) * 0.18
+    );
+  }
 
   mat3 beanRotationAxis(vec3 axis, float angle) {
     axis = normalize(axis);
@@ -76,16 +87,19 @@ export const beanBeginNormal = /* glsl */ `
   vec3 beanCenterN;
   mat3 beanSpinN;
   beanTransform(beanCenterN, beanSpinN);
-  vec3 objectNormal = beanSpinN * normal;
+  vec3 objectNormal = beanSpinN * normalize(normal / beanShape());
   vTone = aTone;
+  // Dirección "a través de la hendidura" en espacio de vista, para el relieve fino.
+  vBeanAxisY = normalize(normalMatrix * (beanSpinN * vec3(0.0, 1.0, 0.0)));
 `;
 
 export const beanBeginVertex = /* glsl */ `
   vec3 beanCenterV;
   mat3 beanSpinV;
   beanTransform(beanCenterV, beanSpinV);
-  vec3 transformed = beanSpinV * (position * aScale) + beanCenterV;
+  vec3 transformed = beanSpinV * (position * beanShape() * aScale) + beanCenterV;
   vTone = aTone;
+  vBeanPos = position;
 `;
 
 export const beanFragmentPars = /* glsl */ `
@@ -98,6 +112,19 @@ export const beanFragmentPars = /* glsl */ `
   uniform float uMapMean;
 
   varying float vTone;
+  varying vec3 vBeanPos;
+  varying vec3 vBeanAxisY;
+
+  // Hendidura central: un surco fino en S sobre la cara plana. Se dibuja por
+  // píxel, así no depende de la resolución de la malla.
+  float beanCreaseMask() {
+    float front = smoothstep(0.0, 0.006, vBeanPos.z);
+    float along = 1.0 - pow(min(abs(vBeanPos.x) / 0.104, 1.0), 4.0);
+    return front * along;
+  }
+  float beanCreaseOffset() {
+    return vBeanPos.y - sin(vBeanPos.x * 28.0) * 0.008;
+  }
 `;
 
 /** Reemplaza map_fragment: el color sale del tueste y la textura aporta variación. */
@@ -120,6 +147,17 @@ export const beanMapFragment = /* glsl */ `
     beanColor *= clamp(0.65 + 0.35 * beanLum / uMapMean, 0.4, 1.5);
   #endif
 
+  // Fondo del surco en sombra y, dentro, restos de cascarilla (más clara)
+  // que asoman a trozos: el detalle que delata un grano real.
+  float creaseMask = beanCreaseMask();
+  float creaseD = beanCreaseOffset();
+  float creaseShade = exp(-creaseD * creaseD / (0.0065 * 0.0065)) * creaseMask;
+  float chaffLine = exp(-creaseD * creaseD / (0.0013 * 0.0013)) * creaseMask;
+  float chaffBreak = smoothstep(0.25, 0.75, sin(vBeanPos.x * 170.0 + vTone * 31.0) * sin(vBeanPos.x * 61.0 + vTone * 7.0) + 0.2);
+  beanColor *= 1.0 - creaseShade * 0.7;
+  vec3 chaffColor = mix(vec3(0.42, 0.42, 0.3), vec3(0.5, 0.38, 0.24), smoothstep(0.3, 0.8, beanP));
+  beanColor = mix(beanColor, chaffColor, chaffLine * chaffBreak * 0.45);
+
   diffuseColor.rgb *= beanColor;
 `;
 
@@ -130,5 +168,18 @@ export const beanRoughnessFragment = /* glsl */ `
     vec4 texelRoughness = texture2D(roughnessMap, vRoughnessMapUv);
     roughnessFactor *= 0.55 + 0.45 * texelRoughness.g;
   #endif
-  roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.45, smoothstep(0.62, 1.0, beanP));
+  // Tueste medio: satinado, no aceitoso. Brillo apenas mayor que en verde.
+  roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.72, smoothstep(0.62, 1.0, beanP));
+  roughnessFactor = mix(roughnessFactor, 1.0, beanCreaseMask() * exp(-pow(beanCreaseOffset() / 0.006, 2.0)));
+`;
+
+/** Tras normal_fragment_maps: inclina la normal a ambos lados del surco. */
+export const beanNormalFragment = /* glsl */ `
+  {
+    float d = beanCreaseOffset();
+    float w = 0.0058;
+    float g = exp(-d * d / (w * w)) * beanCreaseMask();
+    float slope = (-2.0 * d / (w * w)) * g * 0.0042;
+    normal = normalize(normal + vBeanAxisY * slope);
+  }
 `;

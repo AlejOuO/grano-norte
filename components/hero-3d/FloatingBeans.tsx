@@ -24,7 +24,7 @@ export default function FloatingBeans({ count, isMobile }: FloatingBeansProps) {
   const pointerRef = useRef<THREE.Vector2>(new THREE.Vector2(0, 0));
 
   const { geometry, material, depthMaterial } = useMemo(() => {
-    const geo = isMobile ? createBeanGeometry(18, 12) : createBeanGeometry(28, 20);
+    const geo = isMobile ? createBeanGeometry(16, 12) : createBeanGeometry(24, 16);
     applyBeanLayout(geo, createHeroBeanLayout(count, 20261217));
     const materials = createBeanMaterials();
     return { geometry: geo, material: materials.material, depthMaterial: materials.depthMaterial };
@@ -76,8 +76,6 @@ export default function FloatingBeans({ count, isMobile }: FloatingBeansProps) {
     <instancedMesh
       ref={meshRef}
       args={[geometry, material, count]}
-      customDepthMaterial={depthMaterial}
-      castShadow={!isMobile}
       frustumCulled={false}
     />
   );

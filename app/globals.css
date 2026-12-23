@@ -64,14 +64,11 @@ body {
 }
 
 /* Grano de película fijo sobre el sitio: rompe la limpieza digital. */
-.film-grain {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-  opacity: 0.07;
-  mix-blend-mode: soft-light;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.2 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+/* Grano de película como fondo de cada sección: se pinta una vez con la sección
+   y viaja con el scroll. (Una capa fija con mix-blend-mode encima del canvas
+   obligaba a recomponer toda la pantalla en cada cuadro.) */
+.grain {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.91 0 0 0 0 0.87 0 0 0 0 0.79 1.6 0 0 0 -0.62'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.09'/></svg>");
 }
 
 /* Viñeta para el hero cuando no hay postprocesado (móvil y fallback). */

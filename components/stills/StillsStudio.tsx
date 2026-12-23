@@ -31,7 +31,7 @@ export default function StillsStudio() {
 
   return (
     <main className="fixed inset-0 bg-ink">
-      {shot === "hero" && <Scene isMobile={false} active />}
+      {shot === "hero" && <Scene isMobile={false} active still />}
       {shot === "product" && <ProductStill id={params.get("id") ?? ""} />}
     </main>
   );
